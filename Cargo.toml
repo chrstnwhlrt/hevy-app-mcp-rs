@@ -1,0 +1,145 @@
+[package]
+name = "hevy-app-mcp-rs"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.85"
+description = "MCP (stdio) server that exposes the Hevy App API as LLM-ergonomic tools"
+license = "MIT"
+readme = "README.md"
+repository = "https://github.com/christianwohlert/hevy-app-mcp-rs"
+keywords = ["mcp", "hevy", "fitness", "llm", "workout"]
+categories = ["command-line-utilities", "api-bindings"]
+publish = false
+
+[[bin]]
+# The crate is `hevy-app-mcp-rs` (the `-rs` marks it as the Rust impl of
+# the concept); the invoked command drops the suffix for ergonomics.
+name = "hevy-app-mcp"
+path = "src/main.rs"
+
+[dependencies]
+# MCP SDK — official, with stdio transport, tool macros, and schema generation.
+rmcp = { version = "1.5.0", default-features = false, features = [
+  "server",
+  "macros",
+  "schemars",
+  "transport-io",
+] }
+
+# Async runtime.
+tokio = { version = "1.52", default-features = false, features = [
+  "macros",
+  "rt-multi-thread",
+  "io-std",
+  "time",
+  "sync",
+] }
+
+# HTTP client — rustls explicitly configured with Mozilla's webpki-roots
+# bundle via `use_preconfigured_tls`. The `rustls-no-provider` feature
+# asks reqwest for a rustls backend without pulling in reqwest's default
+# `rustls-platform-verifier` machinery (and transitively
+# `rustls-native-certs`), so the binary is self-contained and the build
+# works inside CA-less sandboxes like Nix's.
+reqwest = { version = "0.13.2", default-features = false, features = [
+  "json",
+  "rustls-no-provider",
+  "gzip",
+  "brotli",
+  "http2",
+] }
+
+# Direct rustls + webpki-roots deps so we can hand reqwest a
+# pre-constructed `ClientConfig` pinned to the Mozilla CA bundle. Using
+# the `ring` crypto provider (smaller than `aws-lc-rs`, no C build
+# deps).
+rustls = { version = "0.23", default-features = false, features = [
+  "std",
+  "tls12",
+  "ring",
+] }
+webpki-roots = "1"
+
+# Serialization.
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+schemars = "1.2"
+
+# Errors & tracing.
+thiserror = "2.0"
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", default-features = false, features = [
+  "env-filter",
+  "fmt",
+  "ansi",
+  "std",
+] }
+
+# URL construction.
+url = "2.5"
+
+# Secrets handling — avoid accidental logging of the API key.
+secrecy = "0.10"
+
+# Configuration file parsing (TOML at XDG config location).
+toml = { version = "1", default-features = false, features = ["parse", "serde"] }
+
+# XDG / platform-aware config directory resolution.
+directories = "6.0"
+
+# CLI (minimal; just `--config` + help subcommands).
+clap = { version = "4.5", default-features = false, features = [
+  "std",
+  "derive",
+  "help",
+  "usage",
+  "error-context",
+] }
+
+# Top-level error type used in `main.rs` only.
+anyhow = "1.0"
+
+# Ref-counted byte buffer. Lets us pre-serialise a request body once and
+# `Arc`-clone it cheaply into each retry attempt instead of re-serialising.
+# Also what `reqwest::Response::bytes()` returns natively, so forwarding it
+# through our client is zero-copy.
+bytes = "1"
+
+[dev-dependencies]
+tokio = { version = "1.52", features = ["full", "test-util"] }
+wiremock = "0.6"
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+codegen-units = 1
+strip = "symbols"
+# NOTE: we deliberately use the default `panic = "unwind"` for release — a
+# panic in a single tool handler must not crash the whole stdio server.
+
+[profile.dev]
+opt-level = 0
+debug = true
+
+[lints.rust]
+unsafe_code = "deny"
+unused_must_use = "deny"
+
+[lints.clippy]
+pedantic = { level = "warn", priority = -1 }
+nursery = { level = "warn", priority = -1 }
+# Allow a small set of purely-stylistic pedantic lints.
+# `module_name_repetitions` trips on intentional names like `hevy::client::HevyClient`.
+module_name_repetitions = "allow"
+# `missing_panics_doc` would require `# Panics` on every fn using `expect()`,
+# including the two annotated unreachables in `client.rs` and `config.rs`.
+missing_panics_doc = "allow"
+# We keep small consts next to the code that uses them instead of hoisting
+# them to the top of every function.
+items_after_statements = "allow"
+# Readability preference: a two-arm `match` on `Option`/`Result` is often
+# clearer than `if let … else …`, and the lint disagrees.
+single_match_else = "allow"
+# Explicit: we don't want `unwrap()` in production paths.
+unwrap_used = "warn"
+expect_used = "warn"

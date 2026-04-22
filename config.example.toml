@@ -1,0 +1,60 @@
+# hevy-app-mcp configuration
+#
+# Copy this file to one of the following locations:
+#   $XDG_CONFIG_HOME/hevy-app-mcp/config.toml
+#   ~/.config/hevy-app-mcp/config.toml
+#
+# ...or pass its path with `--config`.
+#
+# ---------------------------------------------------------------------------
+# Accounts
+# ---------------------------------------------------------------------------
+# Each Hevy account is configured as its own `[accounts.<name>]` table.
+# The name is free-form (alphanumeric / `_` / `-` recommended) and is how
+# you refer to the account from MCP tool calls:
+#
+#     list_workouts(account="main")
+#     list_workouts(account="work")
+#
+# If only one account is configured, the `account` parameter may be
+# omitted — tools will target that account implicitly. With two or more
+# accounts the parameter is required.
+#
+# Generate API keys at https://hevy.com/settings?developer (one per Hevy
+# account).
+
+[accounts.main]
+api_key = "xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx"
+
+# Uncomment and fill in to add a second account:
+# [accounts.work]
+# api_key = "yyyyyyyy-yyyy-yyyy-yyyy-yyyyyyyyyyyy"
+
+# ---------------------------------------------------------------------------
+# HTTP stack — GLOBAL, shared by every account
+# ---------------------------------------------------------------------------
+# One reqwest client, one connection pool, one retry budget, one
+# concurrency semaphore for the whole process. Switching between
+# accounts swaps only the `api-key` header.
+[http]
+# Base URL of the Hevy API. The default is correct for the public API.
+base_url = "https://api.hevyapp.com"
+
+# Per-request timeout in seconds.
+timeout_seconds = 30
+
+# Number of retries on HTTP 429 / 5xx responses (exponential backoff).
+# Only applies to idempotent methods (GET / HEAD / OPTIONS / PUT /
+# DELETE / TRACE). POST and PATCH are surfaced to the caller immediately
+# so a partially-committed create can't be duplicated by a retry.
+max_retries = 3
+
+# Sent as the User-Agent header on every request.
+user_agent = "hevy-app-mcp/0.1"
+
+# Defensive ceiling on simultaneously in-flight HTTP requests for the
+# whole process (NOT per account). Protects against a misbehaving MCP
+# host that might fan out unbounded parallel tool calls. 16 is
+# comfortably above the ~6–10 parallel-tool-call width an LLM
+# realistically uses; tighten to taste.
+max_concurrent_requests = 16

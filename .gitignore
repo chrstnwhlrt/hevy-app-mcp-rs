@@ -1,0 +1,28 @@
+# Rust
+/target
+**/*.rs.bk
+Cargo.lock.bak
+
+# Nix
+/result
+/result-*
+
+# Editor / tooling
+.vscode/
+.idea/
+*.swp
+*.swo
+# Local Claude Code settings — user-specific, not shared.
+.claude/settings.local.json
+
+# Environment
+.env
+.envrc.local
+
+# Macros / tmp
+*.orig
+*.rej
+
+# Reference material downloaded during bootstrapping — keep the repo clean.
+# Allow opt-in via `git add -f`.
+/reference/

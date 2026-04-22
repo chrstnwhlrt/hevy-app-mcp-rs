@@ -1,0 +1,14 @@
+[toolchain]
+# `stable` floats with every six-week release; reproducibility for Nix builds
+# is handled by `flake.lock` pinning `rust-overlay`.
+channel = "stable"
+components = [
+  "rustc",
+  "rust-std",
+  "cargo",
+  "clippy",
+  "rustfmt",
+  "rust-docs",
+  "rust-src",
+]
+profile = "minimal"
