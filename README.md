@@ -406,6 +406,17 @@ nix flake check
 
 `Cargo.lock` is committed for reproducible builds.
 
+## Disclaimer
+
+This is an independent hobby project. **Not affiliated with, endorsed
+by, or otherwise associated with Hevy (the app) or its parent
+company.** "Hevy" and any related trademarks are property of their
+respective owners; this project merely speaks to the publicly
+documented HTTP API using a user-supplied API key.
+
+Provided **as-is, without warranty of any kind, express or implied**.
+Use at your own risk. See [LICENSE](LICENSE) for the full MIT terms.
+
 ## License
 
 MIT.
